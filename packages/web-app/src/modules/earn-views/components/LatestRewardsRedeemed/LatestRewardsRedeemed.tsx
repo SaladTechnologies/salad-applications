@@ -1,4 +1,4 @@
-import { Button, LoadingSpinner } from '@saladtechnologies/garden-components'
+import { Button, LoadingSpinner } from '../../../../garden'
 import type { FunctionComponent } from 'react'
 import type { WithStyles } from 'react-jss'
 import withStyles from 'react-jss'

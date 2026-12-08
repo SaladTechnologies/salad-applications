@@ -1,6 +1,6 @@
 import { faCopy, faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Button, Text } from '@saladtechnologies/garden-components'
+import { Button, Text } from '../../../garden'
 import type CSS from 'csstype'
 import { useEffect, useState, type FC } from 'react'
 import type { WithStyles } from 'react-jss'

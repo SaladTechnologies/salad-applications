@@ -16,10 +16,10 @@ export interface DedicatedNode {
   standing: DedicatedNodeStanding
 
   /**
-   * The lower-case hex SHA-256 of the machine's endorsement key. The installer prints it, so the user can match the
+   * The lower-case hex SHA-512 of the machine's endorsement key. The installer prints it, so the user can match the
    * machine on screen with the one in front of them.
    */
-  ek_sha256: string
+  ek_sha512: string
 
   /**
    * The machine's serial number as SaladOS reported it when it enrolled, the same one printed on the machine's console.

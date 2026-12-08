@@ -26,14 +26,14 @@ export const getRequestProblem = (err: unknown): RequestProblem => {
     typeof error.status === 'number'
       ? error.status
       : typeof error.response?.status === 'number'
-      ? error.response.status
-      : undefined
+        ? error.response.status
+        : undefined
   const title =
     typeof error.title === 'string'
       ? error.title
       : typeof error.response?.data?.title === 'string'
-      ? error.response.data.title
-      : undefined
+        ? error.response.data.title
+        : undefined
 
   return { status, title }
 }
@@ -76,15 +76,15 @@ export const isEnrollmentExpired = (expiresAt: string | undefined, now: Date): b
 
 /**
  * Reads what to look for from text typed or pasted into the node filter: an EK hash, the start of one, or the whole
- * text of the QR code the installer shows (`ek-sha256=<hash> serial=<serial>`). Returns lower-case hex, or an empty
+ * text of the QR code the installer shows (`ek-sha512=<hash> serial=<serial>`). Returns lower-case hex, or an empty
  * string when there is nothing to filter by.
  */
 export const parseEkFilter = (text: string): string => {
-  const fromQrCode = /ek-sha256=([0-9a-f]+)/i.exec(text)
+  const fromQrCode = /ek-sha512=([0-9a-f]+)/i.exec(text)
   const value = fromQrCode?.[1] ?? text.trim()
   return /^[0-9a-f]+$/i.test(value) ? value.toLowerCase() : ''
 }
 
 /** Keeps the nodes whose EK hash starts with the filter, or every node when the filter is empty. */
 export const filterNodesByEk = (nodes: DedicatedNode[], ekFilter: string): DedicatedNode[] =>
-  ekFilter ? nodes.filter((node) => node.ek_sha256.startsWith(ekFilter)) : nodes
+  ekFilter ? nodes.filter((node) => node.ek_sha512.startsWith(ekFilter)) : nodes

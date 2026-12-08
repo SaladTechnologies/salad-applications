@@ -1,0 +1,11 @@
+{
+  // Garden's components and icons (src/garden/), copied from salad-platform garden/packages at 1.6.3 when the app stopped
+  // using the published packages. They are kept as copied, with the legacy project's settings, until the redesign
+  // replaces them; delete each one when nothing imports it. Don't write new code here.
+  "extends": "./tsconfig.legacy.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.garden.tsbuildinfo"
+  },
+  "include": ["src/garden/**/*", "src/vite-env.d.ts"],
+  "exclude": []
+}

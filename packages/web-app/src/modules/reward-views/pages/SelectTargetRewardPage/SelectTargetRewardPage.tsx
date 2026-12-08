@@ -1,4 +1,4 @@
-import { Button } from '@saladtechnologies/garden-components'
+import { Button } from '../../../../garden'
 import classNames from 'classnames'
 import type { FunctionComponent } from 'react'
 import { useEffect } from 'react'
@@ -14,7 +14,7 @@ import { RewardMissingImage } from '../../components/RewardMissingImage'
 import SaladBackgroundURL from '../assets/saladBackground.png'
 import { RewardsList } from './RewardsList'
 
-export const styles = (theme: SaladTheme) => ({
+const styles = (theme: SaladTheme) => ({
   pageWrapper: {
     display: 'flex',
     height: '100%',

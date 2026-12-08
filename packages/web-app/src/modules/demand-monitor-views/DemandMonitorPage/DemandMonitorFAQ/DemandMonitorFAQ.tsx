@@ -1,4 +1,4 @@
-import { Button, Text } from '@saladtechnologies/garden-components'
+import { Button, Text } from '../../../../garden'
 import type CSS from 'csstype'
 import type { FunctionComponent } from 'react'
 import type { WithStyles } from 'react-jss'
@@ -7,7 +7,7 @@ import { DefaultTheme } from '../../../../SaladTheme'
 
 import type { SaladTheme } from '../../../../SaladTheme'
 
-export const styles = (theme: SaladTheme): Record<string, CSS.Properties> => ({
+const styles = (theme: SaladTheme): Record<string, CSS.Properties> => ({
   header: {
     margin: 0,
     fontFamily: theme.fontGroteskLight09,

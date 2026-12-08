@@ -1,4 +1,4 @@
-import { Button } from '@saladtechnologies/garden-components'
+import { Button } from '../../../../../../garden'
 import classNames from 'classnames'
 import type { FunctionComponent } from 'react'
 import { Img } from 'react-image'
@@ -10,7 +10,7 @@ import { DefaultTheme } from '../../../../../../SaladTheme'
 import type { Reward } from '../../../../../reward/models'
 import { RewardMissingImage } from '../../../../components/RewardMissingImage'
 
-export const styles = (theme: SaladTheme) => ({
+const styles = (theme: SaladTheme) => ({
   selected: {},
   imageOverlay: {
     display: 'none',

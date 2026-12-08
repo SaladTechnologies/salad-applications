@@ -1,4 +1,4 @@
-import { Button, Checkbox, GlassBox, Text } from '@saladtechnologies/garden-components'
+import { Button, Checkbox, GlassBox, Text } from '../../../../garden'
 import type { FC } from 'react'
 import type { WithStyles } from 'react-jss'
 import withStyles from 'react-jss'

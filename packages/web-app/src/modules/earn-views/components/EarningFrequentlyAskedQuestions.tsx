@@ -1,4 +1,4 @@
-import { Button } from '@saladtechnologies/garden-components'
+import { Button } from '../../../garden'
 import type { FunctionComponent } from 'react'
 import { Img } from 'react-image'
 import type { WithStyles } from 'react-jss'

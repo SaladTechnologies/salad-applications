@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest'
 import type { DedicatedNode } from './models'
 import {
   filterNodesByEk,
@@ -11,7 +12,7 @@ import {
 const node = (id: string, standing: DedicatedNode['standing'] = 'pending'): DedicatedNode => ({
   node_id: id,
   standing,
-  ek_sha256: 'e'.repeat(64),
+  ek_sha512: 'e'.repeat(128),
 })
 
 describe('getRequestProblem', () => {
@@ -76,10 +77,10 @@ describe('isEnrollmentExpired', () => {
 })
 
 describe('parseEkFilter', () => {
-  const ek = 'ab'.repeat(32)
+  const ek = 'ab'.repeat(64)
 
   it('reads the hash from the installer QR code text', () => {
-    expect(parseEkFilter(`ek-sha256=${ek.toUpperCase()} serial=ABC123`)).toBe(ek)
+    expect(parseEkFilter(`ek-sha512=${ek.toUpperCase()} serial=ABC123`)).toBe(ek)
   })
 
   it('reads a typed hash or prefix', () => {
@@ -93,8 +94,8 @@ describe('parseEkFilter', () => {
 })
 
 describe('filterNodesByEk', () => {
-  const a = { ...node('a'), ek_sha256: 'aa11' + 'e'.repeat(60) }
-  const b = { ...node('b'), ek_sha256: 'bb22' + 'e'.repeat(60) }
+  const a = { ...node('a'), ek_sha512: 'aa11' + 'e'.repeat(124) }
+  const b = { ...node('b'), ek_sha512: 'bb22' + 'e'.repeat(124) }
 
   it('keeps the nodes whose EK hash starts with the filter', () => {
     expect(filterNodesByEk([a, b], 'bb')).toEqual([b])
