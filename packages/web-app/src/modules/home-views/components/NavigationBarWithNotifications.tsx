@@ -1,5 +1,5 @@
-import { NavigationBar, type NavigationBarProps } from '@saladtechnologies/garden-components'
-import type { AccountNavigationMenuItem } from '@saladtechnologies/garden-components/lib/components/NavigationBar/components/DesktopNavigationBar/AccountNavigationMenu'
+import { NavigationBar, type NavigationBarProps } from '../../../garden'
+import type { AccountNavigationMenuItem } from '../../../garden/components/NavigationBar/components/DesktopNavigationBar/AccountNavigationMenu'
 import type { FunctionComponent } from 'react'
 import { InstallReminder } from './InstallReminder'
 

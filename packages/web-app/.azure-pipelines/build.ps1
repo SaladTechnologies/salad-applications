@@ -29,6 +29,8 @@ try {
             $Env:REACT_APP_PROHASHING_USERNAME = 'saladtest'
             $Env:REACT_APP_SEARCH_ENGINE = 'salad-rewards-test'
             $Env:REACT_APP_SEARCH_KEY = 'search-qced4ibef8m4s7xacm9hoqyk'
+            $Env:REACT_APP_ALGOLIA_APPLICATION_ID = 'BO37LZYVWH'
+            $Env:REACT_APP_ALGOLIA_SEARCH_KEY = 'b449ae9d4cb233d0224e997f457f8b99'
             $Env:REACT_APP_STRAPI_UPLOAD_URL = 'https://cms-api-testing.salad.io'
         }
         else {
@@ -36,11 +38,17 @@ try {
         }
     }
 
+    # Lint and test, as a local `just ci` does.
+    Show-LogSection -Content 'Running checks...'
+    Show-LogCommand -Content 'just ci'
+    & just ci
+    Assert-LastExitCodeSuccess -LastExecutableName 'just'
+
     # Build projects.
     Show-LogSection -Content 'Building projects...'
-    Show-LogCommand -Content "yarn run build "
-    & yarn run build
-    Assert-LastExitCodeSuccess -LastExecutableName 'yarn'
+    Show-LogCommand -Content 'just build'
+    & just build
+    Assert-LastExitCodeSuccess -LastExecutableName 'just'
 }
 catch {
     if (($null -ne $_.ErrorDetails) -and ($null -ne $_.ErrorDetails.Message)) {

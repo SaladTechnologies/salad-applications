@@ -1,4 +1,4 @@
-import { Button, StatusPill, Text, TextField } from '@saladtechnologies/garden-components'
+import { Button, StatusPill, Text, TextField } from '../../../garden'
 import type CSS from 'csstype'
 import { useState, type FC } from 'react'
 import type { WithStyles } from 'react-jss'
@@ -138,7 +138,7 @@ const _DedicatedNodeRow: FC<Props> = ({
           )}
           <Text variant="baseS">Endorsement Key Identifier</Text>
           <Text variant="baseM" className={classes.hash}>
-            {node.ek_sha256}
+            {node.ek_sha512}
           </Text>
           <Text variant="baseXS" className={classes.hash}>
             Node {shortenHexId(node.node_id)}

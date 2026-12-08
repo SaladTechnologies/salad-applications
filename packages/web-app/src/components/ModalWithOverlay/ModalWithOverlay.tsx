@@ -1,6 +1,6 @@
-import { X } from '@saladtechnologies/garden-icons'
+import { X } from '../../garden/icons'
 import type CSS from 'csstype'
-import type { FC } from 'react'
+import type { FC, JSX } from 'react'
 import { useRef } from 'react'
 import type { WithStyles } from 'react-jss'
 import withStyles from 'react-jss'
@@ -47,7 +47,7 @@ interface Props extends WithStyles<typeof styles> {
 }
 
 const _ModalWithOverlay: FC<Props> = ({ classes, onCloseClick, children }) => {
-  const modalContainerRef = useRef(null)
+  const modalContainerRef = useRef<HTMLDivElement>(null)
 
   useDetectClickOutsideElement(modalContainerRef, onCloseClick)
 

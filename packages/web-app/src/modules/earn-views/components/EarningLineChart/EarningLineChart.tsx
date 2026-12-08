@@ -1,4 +1,4 @@
-import { LoadingSpinner, Text } from '@saladtechnologies/garden-components'
+import { LoadingSpinner, Text } from '../../../../garden'
 import type CSS from 'csstype'
 import moment from 'moment'
 import { useEffect, useState } from 'react'
@@ -79,7 +79,7 @@ const _EarningLineChart = ({ classes, earningsPerMachine, daysShowing, viewData 
             ...prevMachineOptions[machineId],
             isChecked: !prevMachineOptions[machineId]?.isChecked,
           },
-        } as MachineOptions),
+        }) as MachineOptions,
     )
   }
 

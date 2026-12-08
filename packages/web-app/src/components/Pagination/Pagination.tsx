@@ -1,4 +1,4 @@
-import { Button, Text } from '@saladtechnologies/garden-components'
+import { Button, Text } from '../../garden'
 import classNames from 'classnames'
 import type CSS from 'csstype'
 import type { FunctionComponent } from 'react'

@@ -1,25 +1,16 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RenderPriceQuote } from './RenderPriceQuote'
-
-// The component only needs the display precision; the barrel also exports the store, which pulls in the root store.
-jest.mock('../../../render', () => ({
-  renderQuoteDisplayDecimals: 4,
-}))
-
-declare global {
-  // eslint-disable-next-line no-var
-  var IS_REACT_ACT_ENVIRONMENT: boolean
-}
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 describe('RenderPriceQuote', () => {
   let container: HTMLDivElement
   let root: Root
 
   beforeEach(() => {
-    jest.useFakeTimers()
-    jest.setSystemTime(new Date('2026-11-24T12:00:00.000Z'))
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-24T12:00:00.000Z'))
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -28,7 +19,7 @@ describe('RenderPriceQuote', () => {
   afterEach(() => {
     act(() => root.unmount())
     container.remove()
-    jest.useRealTimers()
+    vi.useRealTimers()
   })
 
   it('keeps counting the quote age up while it is shown', () => {
@@ -37,7 +28,7 @@ describe('RenderPriceQuote', () => {
     expect(container.textContent).toContain('Quoted 3 seconds ago')
 
     act(() => {
-      jest.advanceTimersByTime(10_000)
+      vi.advanceTimersByTime(10_000)
     })
     expect(container.textContent).toContain('Quoted 13 seconds ago')
   })
@@ -48,7 +39,7 @@ describe('RenderPriceQuote', () => {
     expect(container.textContent).toContain('Quoted just now')
 
     act(() => {
-      jest.advanceTimersByTime(5_000)
+      vi.advanceTimersByTime(5_000)
     })
     expect(container.textContent).toContain('Quoted 3 seconds ago')
   })

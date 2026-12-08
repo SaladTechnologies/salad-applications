@@ -10,6 +10,21 @@ body {
 .hide-toast {
   background-color: transparent !important;
   box-shadow: none !important;
+  /* react-toastify 7 clipped the toast's content to its rounded corners. */
+  overflow: hidden;
+}
+
+/* The toast's content keeps its own width: react-toastify 7 put it in a block, not a flex row that shrinks it. */
+.hide-toast > * {
+  flex-shrink: 0;
+}
+
+/* The toasts sit where react-toastify 7 put them, at the size it gave them (11 moved them 4px and widened them 8px). */
+.app-toasts {
+  --toastify-toast-left: 20px;
+  --toastify-toast-bottom: 20px;
+  --toastify-toast-width: 312px;
+  --toastify-toast-bd-radius: 4px;
 }
 
 /* Hide the custom horizontal scrollbar track in Firefox */
@@ -21,36 +36,42 @@ body {
 
 @font-face {
   font-family: 'SharpGrotesk-Book19';
-  src: url('../src/assets/fonts/SharpGrotesk-Book19.woff2') format('woff2'),
+  src:
+    url('../src/assets/fonts/SharpGrotesk-Book19.woff2') format('woff2'),
     url('../src/assets/fonts/SharpGrotesk-Book19.woff') format('woff');
 }
 
 @font-face {
   font-family: 'SharpGrotesk-Book25';
-  src: url('../src/assets/fonts/SharpGrotesk-Book25.woff2') format('woff2'),
+  src:
+    url('../src/assets/fonts/SharpGrotesk-Book25.woff2') format('woff2'),
     url('../src/assets/fonts/SharpGrotesk-Book25.woff') format('woff');
 }
 
 @font-face {
   font-family: 'SharpGrotesk-Light05';
-  src: url('../src/assets/fonts/SharpGrotesk-Light05.woff2') format('woff2'),
+  src:
+    url('../src/assets/fonts/SharpGrotesk-Light05.woff2') format('woff2'),
     url('../src/assets/fonts/SharpGrotesk-Light05.woff') format('woff');
 }
 
 @font-face {
   font-family: 'SharpGrotesk-Light09';
-  src: url('../src/assets/fonts/SharpGrotesk-Light09.woff2') format('woff2'),
+  src:
+    url('../src/assets/fonts/SharpGrotesk-Light09.woff2') format('woff2'),
     url('../src/assets/fonts/SharpGrotesk-Light09.woff') format('woff');
 }
 
 @font-face {
   font-family: 'SharpGrotesk-Light25';
-  src: url('../src/assets/fonts/SharpGrotesk-Light25.woff2') format('woff2'),
+  src:
+    url('../src/assets/fonts/SharpGrotesk-Light25.woff2') format('woff2'),
     url('../src/assets/fonts/SharpGrotesk-Light25.woff') format('woff');
 }
 
 @font-face {
   font-family: 'SharpGrotesk-Medium25';
-  src: url('../src/assets/fonts/SharpGrotesk-Medium25.woff2') format('woff2'),
+  src:
+    url('../src/assets/fonts/SharpGrotesk-Medium25.woff2') format('woff2'),
     url('../src/assets/fonts/SharpGrotesk-Medium25.woff') format('woff');
 }

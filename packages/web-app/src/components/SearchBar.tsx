@@ -1,7 +1,7 @@
 import { faSearch } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import classnames from 'classnames'
-import type { ChangeEvent, ReactNode } from 'react'
+import type { ChangeEvent, KeyboardEvent, ReactNode } from 'react'
 import { Component } from 'react'
 import type { WithStyles } from 'react-jss'
 import withStyles from 'react-jss'
@@ -58,6 +58,11 @@ interface Props extends WithStyles<typeof styles> {
   text?: string
   error?: string
   onTextEntered?: (txt: string) => void
+  /**
+   * Called with the text when Enter is pressed, once per press however long it is held, and not when it confirms IME
+   * text.
+   */
+  onSubmit?: (txt: string) => void
 }
 
 class _SearchBar extends Component<Props> {
@@ -65,6 +70,11 @@ class _SearchBar extends Component<Props> {
     const { onTextEntered } = this.props
     if (onTextEntered != null) {
       onTextEntered(event.target.value)
+    }
+  }
+  handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter' && !event.repeat && !event.nativeEvent.isComposing) {
+      this.props.onSubmit?.(event.currentTarget.value)
     }
   }
   public override render(): ReactNode {
@@ -80,6 +90,7 @@ class _SearchBar extends Component<Props> {
             value={text}
             placeholder="SEARCH"
             onChange={this.handleTextEntry}
+            onKeyDown={this.handleKeyDown}
           />
         </div>
         {error && <div className={classes.errorText}>{error}</div>}

@@ -1,10 +1,11 @@
-import type { RootStore } from './Store'
+import type { Navigation } from './routing/navigation.ts'
 
 /** Convert minutes to ms */
 export const convertMinToMilli = (minutes: number): number => minutes * 60000
 
 /**
  * Checks to see if the email is formatted correctly
+ *
  * @param email The email address to check
  */
 export const isEmailFormat = (email: string): boolean => /\S+@\S+\.\S+/.test(email.trim())
@@ -26,16 +27,16 @@ export const formatBalance = (balance?: number): string => {
 }
 
 /**
- * Takes path and determines route action based on
- * whether the route is internal or external.
- * @param store The routing store
+ * Takes path and determines route action based on whether the route is internal or external.
+ *
+ * @param navigation The app's navigation, for an internal path
  * @param path The url path
  */
-export const routeLink = (store: RootStore, path: string) => {
+export const routeLink = (navigation: Pick<Navigation, 'push'>, path: string) => {
   if (path.startsWith('http') && typeof window !== 'undefined') {
     window.open(path)
   } else {
-    store.routing.push(path)
+    navigation.push(path)
   }
 }
 

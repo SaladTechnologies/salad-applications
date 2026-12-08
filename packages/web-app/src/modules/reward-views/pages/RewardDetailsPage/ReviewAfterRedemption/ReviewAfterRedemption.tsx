@@ -1,4 +1,4 @@
-import { Button } from '@saladtechnologies/garden-components'
+import { Button } from '../../../../../garden'
 import type CSS from 'csstype'
 import { useCallback } from 'react'
 import { Img } from 'react-image'

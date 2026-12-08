@@ -1,5 +1,5 @@
-import { SvgIcon, Text } from '@saladtechnologies/garden-components'
-import { ArrowUp, Download, X } from '@saladtechnologies/garden-icons'
+import { SvgIcon, Text } from '../../../garden'
+import { ArrowUp, Download, X } from '../../../garden/icons'
 import type CSS from 'csstype'
 import type { FunctionComponent } from 'react'
 import type { WithStyles } from 'react-jss'

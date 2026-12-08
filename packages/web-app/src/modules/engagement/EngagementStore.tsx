@@ -1,5 +1,5 @@
 import type { AxiosInstance } from 'axios'
-import { action, autorun, computed, flow, observable } from 'mobx'
+import { onceWhen } from '../../app/once-when.ts'
 import type { RootStore } from '../../Store'
 import { NotificationMessageCategory } from '../notifications/models'
 import type { ChangelogMetadata } from './models/ChangelogMetadata'
@@ -7,10 +7,9 @@ import type { ChangelogMetadata } from './models/ChangelogMetadata'
 export class EngagementStore {
   public static readonly CHANGELOG_URL = 'https://salad.com/whats-new'
 
-  @observable
   public whatsNewVersion?: string
 
-  @computed
+  /** Whether the profile last saw a different version than the changelog's, read now. */
   public get showWhatsNew(): boolean {
     const show =
       this.whatsNewVersion !== undefined &&
@@ -19,30 +18,16 @@ export class EngagementStore {
     return show
   }
 
-  /** A flag indicating if the initial notification has already been sent */
-  private showedInitialNotification = false
-
-  constructor(private readonly store: RootStore, private readonly axios: AxiosInstance) {
-    this.loadChangelogMetadata()
-    autorun(() => {
-      if (this.showedInitialNotification) {
-        return
-      }
-
-      if (this.whatsNewVersion === undefined) {
-        return
-      }
-
-      if (!this.store.auth.isAuthenticated) {
-        return
-      }
-
-      if (!this.store?.profile?.currentProfile) {
-        return
-      }
-
-      this.showedInitialNotification = true
-
+  /**
+   * Shows the "Salad was Updated" toast the first time the changelog version, sign-in, and the profile are all known,
+   * when the profile's last seen version is older, and never again. It ran as an `autorun` on those three; now
+   * `checkWhatsNew` runs it right after each of them changes: the changelog load here, the session change in the root
+   * store, and the profile's loads in the profile store.
+   */
+  private readonly showWhatsNewOnce = onceWhen(
+    () =>
+      this.whatsNewVersion !== undefined && !!this.store.auth.isAuthenticated() && !!this.store.profile?.currentProfile,
+    () => {
       //Check to see if we should add the What's New notification
       if (this.showWhatsNew) {
         this.store.notifications.sendNotification({
@@ -55,19 +40,30 @@ export class EngagementStore {
           },
         })
 
-        store.profile.setWhatsNewViewed()
-        return
+        this.store.profile.setWhatsNewViewed()
       }
-    })
+    },
+  )
+
+  constructor(
+    private readonly store: RootStore,
+    private readonly axios: AxiosInstance,
+  ) {
+    this.loadChangelogMetadata()
   }
 
-  @action.bound
-  loadChangelogMetadata = flow(function* (this: EngagementStore) {
+  /** Shows the "Salad was Updated" toast if it is due and has not been shown: see `showWhatsNewOnce`. */
+  public checkWhatsNew = (): void => {
+    this.showWhatsNewOnce()
+  }
+
+  loadChangelogMetadata = async (): Promise<void> => {
     try {
-      const response = yield this.axios.get<ChangelogMetadata>('/api/v2/changelog')
+      const response = await this.axios.get<ChangelogMetadata>('/api/v2/changelog')
       this.whatsNewVersion = (response.data as ChangelogMetadata).lastUpdated
+      this.checkWhatsNew()
     } catch (err) {
       console.log(err)
     }
-  })
+  }
 }

@@ -1,13 +1,11 @@
-import { Button, Layout, Text } from '@saladtechnologies/garden-components'
+import { Button, Layout, Text } from '../../garden'
 import type CSS from 'csstype'
 import { useEffect, useState, type FC } from 'react'
 import type { WithStyles } from 'react-jss'
 import withStyles from 'react-jss'
-import { useLocation } from 'react-router'
 import { useMediaQuery } from 'react-responsive'
 import { ErrorText, Head, mobileSize, Scrollbar } from '../../components'
 import type { SaladTheme } from '../../SaladTheme'
-import { withLogin } from '../auth-views'
 import {
   filterNodesByEk,
   parseEkFilter,
@@ -98,6 +96,8 @@ interface DedicatedNodesPageProps extends WithStyles<typeof styles> {
   refuseNode: (nodeId: string) => Promise<boolean>
   revokeNode: (nodeId: string) => Promise<boolean>
   clearActionError: () => void
+  /** The machine a link named with `?ek=<hash>`, or empty: the list starts filtered to it. */
+  linkedEk: string
 }
 
 const _DedicatedNodesPage: FC<DedicatedNodesPageProps> = ({
@@ -120,30 +120,22 @@ const _DedicatedNodesPage: FC<DedicatedNodesPageProps> = ({
   refuseNode,
   revokeNode,
   clearActionError,
+  linkedEk,
 }) => {
   const isTabletOrMobile = useMediaQuery({ query: `(max-width: ${mobileSize}px)` })
-  // A link from a machine's screen names it with `?ek=<hash>`: start the list filtered to that machine.
-  const ekParam = new URLSearchParams(useLocation().search).get('ek') ?? ''
-  const [filterText, setFilterText] = useState(ekParam)
+  const [filterText, setFilterText] = useState(linkedEk)
 
   // Follow the link when it changes while the page is open, including to one without `?ek=`.
-  useEffect(() => {
-    setFilterText(ekParam)
-  }, [ekParam])
+  const [followedEk, setFollowedEk] = useState(linkedEk)
+  if (followedEk !== linkedEk) {
+    setFollowedEk(linkedEk)
+    setFilterText(linkedEk)
+  }
 
-  // Opened from a bookmark before the login flow asked for the token: ask now.
+  // Clear a stale action error when access changes or the page closes.
   useEffect(() => {
-    if (!isEnrollmentChecked) {
-      loadEnrollment()
-    }
-  }, [isEnrollmentChecked, loadEnrollment])
-
-  useEffect(() => {
-    if (hasAccess) {
-      loadNodes()
-    }
     return () => clearActionError()
-  }, [hasAccess, loadNodes, clearActionError])
+  }, [hasAccess, clearActionError])
 
   const ekFilter = parseEkFilter(filterText)
   const visibleNodes = filterNodesByEk(nodes, ekFilter)
@@ -265,4 +257,4 @@ const _DedicatedNodesPage: FC<DedicatedNodesPageProps> = ({
   )
 }
 
-export const DedicatedNodesPage = withLogin(withStyles(styles)(_DedicatedNodesPage))
+export const DedicatedNodesPage = withStyles(styles)(_DedicatedNodesPage)

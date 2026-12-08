@@ -1,6 +1,6 @@
 import classNames from 'classnames'
 import type CSS from 'csstype'
-import type { SyntheticEvent } from 'react'
+import type { JSX, SyntheticEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import type { WithStyles } from 'react-jss'
 import withStyles from 'react-jss'

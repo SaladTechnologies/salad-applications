@@ -1,6 +1,6 @@
 import { faCircleQuestion, faList } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Checkbox, Text } from '@saladtechnologies/garden-components'
+import { Checkbox, Text } from '../../../../garden'
 import classNames from 'classnames'
 import type CSS from 'csstype'
 import { DateTime } from 'luxon'

@@ -1,4 +1,4 @@
-import { Text } from '@saladtechnologies/garden-components'
+import { Text } from '../../../garden'
 import type CSS from 'csstype'
 import type { FunctionComponent, ReactElement } from 'react'
 import type { WithStyles } from 'react-jss'
