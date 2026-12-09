@@ -256,7 +256,9 @@ export class ProfileStore {
     const externalAuthProviderLoginStatus = urlSearchParams.get('external-login-status')
     const externalAuthProviderLoginAction = urlSearchParams.get('external-login-action')
 
-    this.store.routing.replace('/account/summary')
+    // Drops the Google sign-in result from the query and the history state, but keeps the hash, so a deep link to a
+    // section (e.g. `#solana-wallet`) still scrolls there.
+    this.store.routing.replace(`/account/summary${window.location.hash}`)
 
     if (
       externalAuthProviderLoginAction === ExternalAuthProviderLoginAction.OneTimeCodeFlow ||
