@@ -32,10 +32,11 @@ const setUp = (http: Partial<AxiosInstance>, kept: Profile | undefined) => {
   const showErrorBoundary = vi.fn<(error: Error) => void>()
   const resetErrorBoundary = vi.fn<() => void>()
   const sendNotification = vi.fn<(message: unknown) => void>()
+  const replace = vi.fn<(path: string) => void>()
   const store = {
     engagement: { checkWhatsNew },
     errorBoundary: { showErrorBoundary, resetErrorBoundary },
-    routing: { replace: vi.fn<(path: string) => void>() },
+    routing: { replace },
     notifications: { sendNotification },
   } as unknown as RootStore
   return {
@@ -45,6 +46,7 @@ const setUp = (http: Partial<AxiosInstance>, kept: Profile | undefined) => {
     showErrorBoundary,
     resetErrorBoundary,
     sendNotification,
+    replace,
   }
 }
 
@@ -148,6 +150,19 @@ describe('ProfileStore', () => {
     vi.unstubAllGlobals()
 
     expect(sendNotification).toHaveBeenCalledExactlyOnceWith(toast)
+  })
+
+  it.each([
+    ['#solana-wallet', '/account/summary#solana-wallet'],
+    ['', '/account/summary'],
+  ])('keeps the hash %j when it clears the Google sign-in result from the address', (hash, expected) => {
+    const { profileStore, replace } = setUp({}, undefined)
+    vi.stubGlobal('window', { location: { search: '?external-login-status=Success', hash } })
+
+    profileStore.connectExternalAccountProvider()
+    vi.unstubAllGlobals()
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith(expected)
   })
 
   it('shows the install reminder only while it is not closed and the user is signed in', () => {
