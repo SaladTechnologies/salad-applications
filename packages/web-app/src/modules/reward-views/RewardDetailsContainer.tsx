@@ -2,8 +2,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CoinbaseEmailState } from '../../account/coinbase-email.ts'
 import { useCoinbaseEmailState } from '../../account/coinbase-email.ts'
 import type { Profile } from '../../account/profile.ts'
-import type { SolanaWalletState } from '../../account/solana-wallet.ts'
-import { useSolanaWalletState } from '../../account/solana-wallet.ts'
 import { useProfile } from '../../account/profile.ts'
 import { useExternalState } from '../../app/external-state.ts'
 import { useHttp } from '../../data/http-context.ts'
@@ -28,8 +26,6 @@ interface OwnProps {
   profile: Profile | undefined
   /** Whether the user is signed in: `undefined` until it is known. */
   isAuthenticated: boolean | undefined
-  /** The saved Solana wallet address, which a RENDER reward needs before it can be redeemed. */
-  solanaWallet: SolanaWalletState
   /** The saved Coinbase email, which a Coinbase reward needs before it can be redeemed. */
   coinbaseEmail: CoinbaseEmailState
   /** The balance the user can spend, which decides whether the reward can be bought. */
@@ -70,9 +66,6 @@ const mapStoreToProps = (store: RootStore, props: OwnProps): any => {
     onRemoveTargetRewardClick: store.rewards.removeSelectedTargetReward,
     isTargetReward: isRewardSelectedAsTarget,
     requiresMinecraftUsername: requiresMinecraftUsername,
-    solanaWalletAddress: props.solanaWallet.walletAddress,
-    isSolanaWalletLoading: props.solanaWallet.isLoading,
-    loadSolanaWallet: store.solanaWallet.loadWallet,
     coinbaseEmail: props.coinbaseEmail.email,
     isCoinbaseEmailLoading: props.coinbaseEmail.isLoading,
     isCoinbaseEmailLoadError: props.coinbaseEmail.isLoadError,
@@ -118,7 +111,6 @@ export const RewardDetailsContainer = ({
         onBack: () => navigation.goBackOr(backFallback),
         profile: useProfile(),
         isAuthenticated: isSignedIn(useSession()),
-        solanaWallet: useSolanaWalletState(store.solanaWallet),
         coinbaseEmail: useCoinbaseEmailState(store.coinbaseEmail),
         currentBalance: useExternalState(store.balance.state).currentBalance,
         lastRedemption: useExternalState(store.vault.state).redemptions.at(-1),

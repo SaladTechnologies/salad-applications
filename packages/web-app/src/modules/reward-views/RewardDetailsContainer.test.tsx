@@ -8,7 +8,6 @@ import { SessionContext } from '../../data/session.ts'
 /** What the page was told about the user. */
 interface Page {
   authenticated: boolean | undefined
-  solanaWalletAddress: string | undefined
   coinbaseEmail: string | undefined
   currentBalance: number
   lastRedemption: { id: string } | undefined
@@ -17,10 +16,9 @@ interface Page {
   isTargetReward: boolean
 }
 
-/** The pages the container rendered, and the saved wallet and email, which the test changes. */
+/** The pages the container rendered, and the saved Coinbase email, which the test changes. */
 const fake = vi.hoisted(() => ({
   pages: [] as Page[],
-  wallet: undefined as unknown as ReturnType<typeof createExternalState<{ walletAddress: string | undefined }>>,
   email: undefined as unknown as ReturnType<typeof createExternalState<{ email: string | undefined }>>,
   balance: undefined as unknown as ReturnType<typeof createExternalState<{ currentBalance: number }>>,
   vault: undefined as unknown as ReturnType<typeof createExternalState<{ redemptions: { id: string }[] }>>,
@@ -40,7 +38,6 @@ vi.mock('../../Store', () => {
         setSelectedTargetReward: vi.fn(),
         removeSelectedTargetReward: vi.fn(),
       },
-      solanaWallet: { ...fake.wallet, loadWallet: vi.fn() },
       coinbaseEmail: { ...fake.email, loadEmail: vi.fn() },
     }),
   }
@@ -59,7 +56,6 @@ vi.mock('./pages', () => ({
   },
 }))
 
-fake.wallet = createExternalState<{ walletAddress: string | undefined }>({ walletAddress: undefined })
 fake.email = createExternalState<{ email: string | undefined }>({ email: undefined })
 fake.balance = createExternalState({ currentBalance: 5 })
 fake.rewards = createExternalState({
@@ -75,7 +71,7 @@ fake.vault = createExternalState<{ redemptions: { id: string }[] }>({ redemption
 const { RewardDetailsContainer } = await import('./RewardDetailsContainer')
 
 describe('RewardDetailsContainer', () => {
-  it('tells the page whether the user is signed in, which gates the wallet and Coinbase email checks', () => {
+  it('tells the page whether the user is signed in, which gates the Coinbase email check', () => {
     Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
     const root = createRoot(document.createElement('div'))
     const render = (session: Session): boolean | undefined => {
@@ -146,7 +142,7 @@ describe('RewardDetailsContainer', () => {
     expect([after?.reward, after?.isTargetReward, after?.isReviewing]).toStrictEqual([{ id: 'reward' }, true, true])
   })
 
-  it('shows the page the saved wallet and email as soon as they load', () => {
+  it('shows the page the saved Coinbase email as soon as it loads', () => {
     Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
     const root = createRoot(document.createElement('div'))
     act(() => {
@@ -155,7 +151,6 @@ describe('RewardDetailsContainer', () => {
     const before = fake.pages.at(-1)
 
     act(() => {
-      fake.wallet.update({ walletAddress: 'wallet' })
       fake.email.update({ email: 'chef@example.com' })
     })
     const after = fake.pages.at(-1)
@@ -163,7 +158,7 @@ describe('RewardDetailsContainer', () => {
       root.unmount()
     })
 
-    expect([before?.solanaWalletAddress, before?.coinbaseEmail]).toStrictEqual([undefined, undefined])
-    expect([after?.solanaWalletAddress, after?.coinbaseEmail]).toStrictEqual(['wallet', 'chef@example.com'])
+    expect(before?.coinbaseEmail).toBeUndefined()
+    expect(after?.coinbaseEmail).toBe('chef@example.com')
   })
 })

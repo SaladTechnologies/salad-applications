@@ -11,7 +11,6 @@ import { coinbaseEmailAccountAnchor, rewardRequiresCoinbaseEmail } from '../../c
 import { RenderPriceQuoteContainer } from '../../reward-views/components/RenderPriceQuote'
 import type { Reward } from '../../reward/models'
 import type { SaladPaymentRequestOptions } from '../../salad-pay/models'
-import { rewardRequiresSolanaAddress, solanaWalletAccountAnchor } from '../../solana-wallet'
 import { SaladPayCheckoutButton } from './SaladPayCheckoutButton'
 
 const styles = (theme: SaladTheme) => ({
@@ -111,12 +110,6 @@ interface Props extends WithStyles<typeof styles> {
   processing?: boolean
   request?: SaladPaymentRequestOptions
   reward?: Reward
-  /** The Chef's saved Solana wallet address, if any. Used to warn before redeeming a wallet-required reward. */
-  solanaWalletAddress?: string
-  /** Whether the Solana wallet is still being loaded (suppresses the warning until we know). */
-  isSolanaWalletLoading?: boolean
-  /** Loads the Chef's Solana wallet so the missing-wallet warning can be evaluated. */
-  loadSolanaWallet?: () => void
   /** The Chef's saved Coinbase email, if any. Used to block, or show the destination of, a Coinbase reward. */
   coinbaseEmail?: string
   /** Whether the Coinbase email is still being loaded (suppresses the warning until we know). */
@@ -138,9 +131,6 @@ const _SaladPayOrderSummaryPage: FC<Props> = ({
   processing,
   request,
   reward,
-  solanaWalletAddress,
-  isSolanaWalletLoading,
-  loadSolanaWallet,
   coinbaseEmail,
   isCoinbaseEmailLoading,
   isCoinbaseEmailLoadError,
@@ -152,30 +142,18 @@ const _SaladPayOrderSummaryPage: FC<Props> = ({
   const hasEnoughBalance =
     availableBalance !== undefined && request !== undefined && availableBalance >= request.total.amount
 
-  // Hard-block checkout when redeeming a reward that needs a Solana wallet the Chef hasn't set yet: RENDER token
-  // rewards are paid out on-chain, so without an address on file there is nowhere to send them.
-  const missingRequiredWallet = rewardRequiresSolanaAddress(reward) && !isSolanaWalletLoading && !solanaWalletAddress
-
   // Hard-block checkout for a Coinbase reward until the Chef's Coinbase email is known: it is sent to that email, so
   // without one there is nowhere to send it. A Chef the feature isn't available to can't save one, so stays blocked.
   const requiresCoinbaseEmail = rewardRequiresCoinbaseEmail(reward)
   const missingCoinbaseEmail = requiresCoinbaseEmail && !isCoinbaseEmailLoading && !coinbaseEmail
 
-  const canConfirm = hasEnoughBalance && !missingRequiredWallet && !missingCoinbaseEmail
+  const canConfirm = hasEnoughBalance && !missingCoinbaseEmail
 
   const handleConfirmClick = () => {
     if (canConfirm) {
       onConfirm()
     }
   }
-
-  useEffect(() => {
-    if (rewardRequiresSolanaAddress(reward)) {
-      loadSolanaWallet?.()
-    }
-    // Re-evaluate only when the reward changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadSolanaWallet, reward?.id])
 
   useEffect(() => {
     if (rewardRequiresCoinbaseEmail(reward)) {
@@ -219,15 +197,6 @@ const _SaladPayOrderSummaryPage: FC<Props> = ({
               <div>{moneyFormat(request.total.amount)}</div>
             </div>
             <RenderPriceQuoteContainer reward={reward} saladBalance={request.total.amount} variant="checkout" />
-            {missingRequiredWallet && (
-              <div className={classes.walletWarning}>
-                You can't redeem this reward yet. RENDER token rewards are sent on-chain, so you must{' '}
-                <SmartLink className={classes.walletWarningLink} to={solanaWalletAccountAnchor}>
-                  add your Solana wallet address
-                </SmartLink>{' '}
-                before redeeming.
-              </div>
-            )}
             {missingCoinbaseEmail && (
               <div className={classes.walletWarning}>
                 {isCoinbaseEmailLoadError ? (

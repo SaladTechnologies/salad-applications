@@ -1,7 +1,5 @@
 import type { CoinbaseEmailState } from '../../account/coinbase-email.ts'
 import { useCoinbaseEmailState } from '../../account/coinbase-email.ts'
-import type { SolanaWalletState } from '../../account/solana-wallet.ts'
-import { useSolanaWalletState } from '../../account/solana-wallet.ts'
 import { useExternalState } from '../../app/external-state.ts'
 import type { RootStore } from '../../Store'
 import { useStore } from '../../Store'
@@ -9,9 +7,8 @@ import type { RewardState } from '../reward'
 import type { SaladPayState, SaladPayStore } from '../salad-pay'
 import { SaladPayOrderSummaryPage } from './components'
 
-/** What the order summary is given: the payout destinations, which a RENDER or Coinbase reward needs. */
+/** What the order summary is given: the payout destination, which a Coinbase reward needs. */
 interface OwnProps {
-  solanaWallet: SolanaWalletState
   coinbaseEmail: CoinbaseEmailState
   /** The balance the user can spend. */
   currentBalance: number
@@ -26,9 +23,6 @@ const mapStoreToProps = (rootStore: RootStore, store: SaladPayStore, props: OwnP
   processing: props.order.processing,
   request: props.order.currentRequestOptions,
   reward: props.rewards.lastRewardId === undefined ? undefined : props.rewards.rewards.get(props.rewards.lastRewardId),
-  solanaWalletAddress: props.solanaWallet.walletAddress,
-  isSolanaWalletLoading: props.solanaWallet.isLoading,
-  loadSolanaWallet: rootStore.solanaWallet.loadWallet,
   coinbaseEmail: props.coinbaseEmail.email,
   isCoinbaseEmailLoading: props.coinbaseEmail.isLoading,
   isCoinbaseEmailLoadError: props.coinbaseEmail.isLoadError,
@@ -41,14 +35,13 @@ const mapStoreToProps = (rootStore: RootStore, store: SaladPayStore, props: OwnP
   onConfirm: store.confirmPayment,
 })
 
-/** The SaladPay order summary. It reads the saved Solana wallet and Coinbase email and passes them down. */
+/** The SaladPay order summary. It reads the saved Coinbase email and passes it down. */
 export const SaladPayOrderSummaryContainer = () => {
   const store = useStore()
   const { saladPay } = store
   return (
     <SaladPayOrderSummaryPage
       {...mapStoreToProps(store, saladPay, {
-        solanaWallet: useSolanaWalletState(store.solanaWallet),
         coinbaseEmail: useCoinbaseEmailState(store.coinbaseEmail),
         currentBalance: useExternalState(store.balance.state).currentBalance,
         order: useExternalState(saladPay.state),

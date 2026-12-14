@@ -10,12 +10,10 @@ import { Head } from '../../../../components'
 import { coinbaseEmailAnchorId } from '../../../coinbase'
 import { type Passkey } from '../../../passkey-setup'
 import type { Avatar, Profile } from '../../../profile/models'
-import { solanaWalletAnchorId } from '../../../solana-wallet'
 import { AccountSecurityContainer } from './AccountSecurity/AccountSecurityContainer'
 import { AccountTermsAndConditionsUpdate } from './AccountTermsAndConditionsUpdate'
 import { CoinbaseEmailContainer } from './CoinbaseEmail'
 import { GoogleSignInForm } from './GoogleSignInForm'
-import { SolanaWalletContainer } from './SolanaWallet'
 
 const styles = (theme: SaladTheme) => ({
   container: {
@@ -137,11 +135,11 @@ const _Account: FC<Props> = ({
 
   // The account page scrolls inside a `react-custom-scrollbars-2` container whose outer element has `overflow: hidden`,
   // so the browser's native `#hash` anchoring (and a plain `element.scrollIntoView()`) never moves it. When deep-linked
-  // to the Solana wallet or Coinbase email section (e.g. from the detail page / checkout "Add Solana Wallet Address" or
-  // "Add Coinbase Email" link), scroll the custom scroll view to that section explicitly. The panel mounts after its
-  // data loads, so poll briefly for the element before giving up.
+  // to the Coinbase email section (e.g. from the detail page / checkout "Add Coinbase Email" link), scroll the custom
+  // scroll view to that section explicitly. The panel mounts after its data loads, so poll briefly for the element
+  // before giving up.
   useEffect(() => {
-    const anchorId = [solanaWalletAnchorId, coinbaseEmailAnchorId].find((id) => location.hash === id)
+    const anchorId = [coinbaseEmailAnchorId].find((id) => location.hash === id)
     if (!anchorId) {
       return
     }
@@ -153,7 +151,7 @@ const _Account: FC<Props> = ({
       const scrollbars = scrollbarsRef.current
       const element = document.getElementById(anchorId)
       if (scrollbars && element) {
-        // `view` is the inner element that actually scrolls; scroll it (not the page) to the wallet section.
+        // `view` is the inner element that actually scrolls; scroll it (not the page) to the section.
         const view = (scrollbars as unknown as { view?: HTMLElement }).view
         if (view) {
           const top = element.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop
@@ -284,7 +282,6 @@ const _Account: FC<Props> = ({
             </div>
           </div>
           <AccountSecurityContainer />
-          <SolanaWalletContainer />
           {/* Renders nothing unless the server says Coinbase cash-out is available to this Chef. */}
           <CoinbaseEmailContainer />
         </Layout>

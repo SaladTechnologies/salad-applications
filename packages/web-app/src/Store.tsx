@@ -4,10 +4,8 @@ import type { Auth } from './account/auth.ts'
 import { createAuth } from './account/auth.ts'
 import type { BackupCodesStore } from './account/backup-codes.ts'
 import { createBackupCodes } from './account/backup-codes.ts'
-import type { CoinbaseEmail } from './account/coinbase-email.ts'
+import type { CoinbaseEmail, WalletProblem } from './account/coinbase-email.ts'
 import { createCoinbaseEmail } from './account/coinbase-email.ts'
-import type { SolanaWallet, WalletProblem } from './account/solana-wallet.ts'
-import { createSolanaWallet } from './account/solana-wallet.ts'
 import type { Bonus, Bonuses, BonusesOptions } from './account/bonuses.ts'
 import { bonusTypes } from './account/bonuses.ts'
 import type { Passkeys } from './account/passkeys.ts'
@@ -173,8 +171,6 @@ export class RootStore {
   public readonly sudo: Sudo
   /** The signed-in user's backup codes (src/account/backup-codes.ts), and the backup code actions. */
   public readonly backupCodes: BackupCodesStore
-  /** The signed-in user's Solana wallet address (src/account/solana-wallet.ts), and the actions on it. */
-  public readonly solanaWallet: SolanaWallet
   /** The signed-in user's Coinbase email (src/account/coinbase-email.ts), and the actions on it. */
   public readonly coinbaseEmail: CoinbaseEmail
   public readonly dedicatedNodes: DedicatedNodesStore
@@ -268,7 +264,7 @@ export class RootStore {
     })
     this.backupCodes = createBackupCodes({ http: axios, onVerified: this.runPendingProtectedAction })
     this.errorBoundary = new ErrorBoundaryBridge()
-    /** Shows a failed wallet or email save as the stores did: an error toast that stays until closed. */
+    /** Shows a failed Coinbase email save as the stores did: an error toast that stays until closed. */
     const notifyWalletProblem = ({ title, message }: WalletProblem): void => {
       this.notifications.sendNotification({
         category: NotificationMessageCategory.FurtherActionRequired,
@@ -278,7 +274,6 @@ export class RootStore {
         type: 'error',
       })
     }
-    this.solanaWallet = createSolanaWallet({ http: axios, notify: notifyWalletProblem })
     this.coinbaseEmail = createCoinbaseEmail({ http: axios, notify: notifyWalletProblem })
     this.dedicatedNodes = new DedicatedNodesStore(axios)
   }
@@ -300,7 +295,6 @@ export class RootStore {
     this.vault,
     this.profile,
     this.rewards,
-    this.solanaWallet,
     this.coinbaseEmail,
     this.passkey,
     this.backupCodes,

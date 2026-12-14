@@ -4,7 +4,14 @@ import { useSyncExternalStore } from 'react'
 import type { ExternalState } from '../app/external-state.ts'
 import { createExternalState } from '../app/external-state.ts'
 import { SaladError } from '../data/salad-error.ts'
-import type { WalletProblem } from './solana-wallet.ts'
+
+/** A failed save or removal to show the user. */
+export interface WalletProblem {
+  /** The title. */
+  title: string
+  /** The message. */
+  message: string
+}
 
 /**
  * The App API endpoint that gets, sets and clears the signed-in user's Coinbase account email. Its `GET` also says, in
