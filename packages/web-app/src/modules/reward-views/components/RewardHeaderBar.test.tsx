@@ -12,10 +12,6 @@ vi.mock('../../coinbase', async () => ({
   ...(await vi.importActual<object>('../../coinbase/constants')),
   ...(await vi.importActual<object>('../../coinbase/utils')),
 }))
-vi.mock('../../solana-wallet', async () => ({
-  ...(await vi.importActual<object>('../../solana-wallet/constants')),
-  ...(await vi.importActual<object>('../../solana-wallet/utils')),
-}))
 
 // These pull in the root store; the tests only need their output to be inert.
 vi.mock('../../../components', () => ({

@@ -153,7 +153,7 @@ describe('ProfileStore', () => {
   })
 
   it.each([
-    ['#solana-wallet', '/account/summary#solana-wallet'],
+    ['#coinbase-email', '/account/summary#coinbase-email'],
     ['', '/account/summary'],
   ])('keeps the hash %j when it clears the Google sign-in result from the address', (hash, expected) => {
     const { profileStore, replace } = setUp({}, undefined)

@@ -39,13 +39,13 @@ const mapStoreToProps = (
 })
 
 /**
- * The desktop account summary. Each time it opens it loads the Solana wallet, then the Coinbase email (its payout
- * sections), then the passkeys, then the profile (its account security section), then the connected Google account, in
- * the order the page's effects ran them; the data stays in the stores.
+ * The desktop account summary. Each time it opens it loads the Coinbase email (its payout section), then the passkeys,
+ * then the profile (its account security section), then the connected Google account, in the order the page's effects
+ * ran them; the data stays in the stores.
  */
 export const AccountContainer = () => {
   const store = useStore()
-  usePayoutDestinationLoads(store.solanaWallet.loadWallet, store.coinbaseEmail.loadEmail)
+  usePayoutDestinationLoads(store.coinbaseEmail.loadEmail)
   useAccountSecurityLoads(store.passkey.fetchPasskeys, store.profile.loadProfile)
   useGoogleConnectionLoad(store.profile.loadGoogleAccountConnection)
   // The terms' acceptance is shared with sign-in, which submits it while ticked (src/account/terms.ts).

@@ -9,14 +9,8 @@ import { createQueryClient } from '../data/query-client.ts'
 import { usePayoutDestinationLoads } from './wallets.ts'
 
 /** Runs the desktop account summary's payout destination hook. */
-const PayoutDestinations = ({
-  loadWallet,
-  loadEmail,
-}: {
-  loadWallet: () => Promise<unknown>
-  loadEmail: () => Promise<unknown>
-}): ReactElement | null => {
-  usePayoutDestinationLoads(loadWallet, loadEmail)
+const PayoutDestinations = ({ loadEmail }: { loadEmail: () => Promise<unknown> }): ReactElement | null => {
+  usePayoutDestinationLoads(loadEmail)
   return null
 }
 
@@ -44,25 +38,22 @@ const open = async (queryClient: QueryClient, element: ReactElement): Promise<()
 const aDay = 24 * 60 * 60 * 1000
 
 describe('payout destinations', () => {
-  it('loads the Solana wallet, then the Coinbase email, once each time the summary opens, with no timer', async () => {
+  it('loads the Coinbase email once each time the summary opens, with no timer', async () => {
     expect.hasAssertions()
     vi.useFakeTimers()
     const queryClient = createQueryClient()
-    const loadWallet = vi.fn<() => Promise<unknown>>().mockResolvedValue(null)
     const loadEmail = vi.fn<() => Promise<unknown>>().mockResolvedValue(null)
-    const element = <PayoutDestinations loadWallet={loadWallet} loadEmail={loadEmail} />
+    const element = <PayoutDestinations loadEmail={loadEmail} />
     const close = await open(queryClient, element)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(aDay)
     })
-    const whileOpen = [loadWallet, loadEmail].map((load) => load.mock.calls.length)
-    const firstOrder = [loadWallet, loadEmail].map((load) => load.mock.invocationCallOrder[0])
+    const whileOpen = loadEmail.mock.calls.length
     close()
     await open(queryClient, element)
     vi.useRealTimers()
 
-    expect(whileOpen).toStrictEqual([1, 1])
-    expect(firstOrder).toStrictEqual(firstOrder.toSorted((a = 0, b = 0) => a - b))
-    expect([loadWallet, loadEmail].map((load) => load.mock.calls.length)).toStrictEqual([2, 2])
+    expect(whileOpen).toBe(1)
+    expect(loadEmail).toHaveBeenCalledTimes(2)
   })
 })

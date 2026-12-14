@@ -3,13 +3,12 @@ import { AxiosError, AxiosHeaders, create } from 'axios'
 import type { Mock } from 'vitest'
 import { describe, expect, it, vi } from 'vitest'
 import { SaladError } from '../data/salad-error.ts'
-import type { CoinbaseEmail, CoinbaseEmailState } from './coinbase-email.ts'
+import type { CoinbaseEmail, CoinbaseEmailState, WalletProblem } from './coinbase-email.ts'
 import {
   coinbaseEmailDisabledProblemType,
   coinbaseEmailInvalidProblemType,
   createCoinbaseEmail,
 } from './coinbase-email.ts'
-import type { WalletProblem } from './solana-wallet.ts'
 
 /** The email under test, the requests it sent, and what it showed the user. */
 interface Setup {

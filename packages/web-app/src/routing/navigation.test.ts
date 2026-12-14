@@ -25,7 +25,7 @@ describe('createNavigation', () => {
 
     push('/account/summary')
     push('/account/summary')
-    push('/account/summary#solana-wallet')
+    push('/account/summary#coinbase-email')
 
     expect(history).toHaveLength(2)
     expect(navigation.location.hash).toBe('')

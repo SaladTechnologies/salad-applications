@@ -16,7 +16,6 @@ import type { RootStore } from '../../Store'
 import type { NotificationMessage } from '../notifications/models'
 import { NotificationMessageCategory } from '../notifications/models'
 import type { ProfileStore } from '../profile'
-import { solanaWalletAccountAnchor } from '../solana-wallet'
 import { rewardFromResource } from './utils'
 import type { Reward } from './models/Reward'
 import {
@@ -24,7 +23,6 @@ import {
   renderExchangeRateDriftProblemType,
   renderExchangeRateRequiredProblemType,
   renderTokenAccountRequiredProblemType,
-  solanaWalletRequiredProblemType,
 } from './RewardStore'
 
 /** Builds a minimal axios-style error that the mocked `Axios.isAxiosError` recognizes. */
@@ -196,68 +194,6 @@ describe('RewardStore.redeemReward 400 redemptions:requires:* handling', () => {
 
     const notification = sendNotification.mock.calls[0]?.[0] as NotificationMessage
     expect(notification.message).toBe('A render token account is required')
-  })
-
-  it('surfaces the API message and points the user to the wallet input for solanaWallet', async () => {
-    const apiTitle = 'Solana wallet address required'
-    const apiDetail = 'The account has no configured Solana wallet.'
-    const post = vi.fn().mockRejectedValue(
-      makeAxiosError(400, {
-        type: solanaWalletRequiredProblemType,
-        status: 400,
-        title: apiTitle,
-        detail: apiDetail,
-      }),
-    )
-    const { store, push, sendNotification, addRewardToRedemptionsList, redeem } = setup(post)
-    const reward = makeReward({ id: 'solana-1', name: 'RENDER Tokens' })
-
-    await redeem(reward)
-
-    // Success side effects must not fire.
-    expect(addRewardToRedemptionsList).not.toHaveBeenCalled()
-    expect(store.isReviewing).toBe(false)
-
-    // Error notification carries the message from the API response.
-    expect(sendNotification).toHaveBeenCalledTimes(1)
-    const notification = sendNotification.mock.calls[0]?.[0] as NotificationMessage
-    expect(notification.category).toBe(NotificationMessageCategory.Error)
-    expect(notification.type).toBe('error')
-    expect(notification.title).toBe(apiTitle)
-    expect(notification.message).toBe(apiDetail)
-
-    // The notification's onClick navigates to the account page's Solana wallet address input.
-    notification.onClick?.()
-    expect(push).toHaveBeenCalledWith(solanaWalletAccountAnchor)
-
-    // User is sent back to the reward detail page.
-    expect(push).toHaveBeenCalledWith('/rewards/solana-1')
-  })
-
-  it('falls back to a Solana-specific title when the API omits the title for solanaWallet', async () => {
-    const apiDetail = 'The account has no configured Solana wallet.'
-    const post = vi
-      .fn()
-      .mockRejectedValue(makeAxiosError(400, { type: solanaWalletRequiredProblemType, status: 400, detail: apiDetail }))
-    const { sendNotification, redeem } = setup(post)
-    const reward = makeReward({ id: 'solana-1', name: 'RENDER Tokens' })
-
-    await redeem(reward)
-
-    const notification = sendNotification.mock.calls[0]?.[0] as NotificationMessage
-    expect(notification.title).toBe('Solana wallet required')
-    expect(notification.title).not.toBe('Uh-oh! We could not complete your redemption.')
-  })
-
-  it('falls back to a Solana-specific message when the API omits the detail for solanaWallet', async () => {
-    const post = vi.fn().mockRejectedValue(makeAxiosError(400, { type: solanaWalletRequiredProblemType, status: 400 }))
-    const { sendNotification, redeem } = setup(post)
-    const reward = makeReward({ id: 'solana-1', name: 'RENDER Tokens' })
-
-    await redeem(reward)
-
-    const notification = sendNotification.mock.calls[0]?.[0] as NotificationMessage
-    expect(notification.message).toBe('You need to add a solana wallet in order to purchase this reward')
   })
 
   it('applies the existing 400 handling (no navigation) for an unrelated problem code', async () => {

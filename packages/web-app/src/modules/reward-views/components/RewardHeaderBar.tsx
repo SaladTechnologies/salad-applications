@@ -8,7 +8,6 @@ import type { SaladTheme } from '../../../SaladTheme'
 import type { Reward } from '../../reward/models'
 import { coinbaseEmailAccountAnchor, rewardRequiresCoinbaseEmail } from '../../coinbase'
 import { getPercentOff } from '../../reward/utils'
-import { rewardRequiresSolanaAddress, solanaWalletAccountAnchor } from '../../solana-wallet'
 import { IconArrowLeft } from './assets'
 import { RenderPriceQuoteContainer } from './RenderPriceQuote'
 
@@ -93,8 +92,8 @@ const styles = (theme: SaladTheme) => ({
   insufficientBalanceLabel: {
     color: theme.red,
   },
-  // When the missing-wallet warning is shown, give the quoted RENDER rate below it room to breathe so the two lines
-  // don't crowd together.
+  // When the missing Coinbase email warning is shown, give the quoted RENDER rate below it room to breathe so the two
+  // lines don't crowd together.
   walletWarningSpacing: {
     marginBottom: 8,
   },
@@ -142,12 +141,6 @@ interface Props extends WithStyles<typeof styles> {
   onRedeem?: (reward?: Reward) => void
   isTargetReward?: boolean
   requiresMinecraftUsername: boolean
-  /** The Chef's saved Solana wallet address, if any. Used to gate Buy Now for wallet-required rewards. */
-  solanaWalletAddress?: string
-  /** Whether the Solana wallet is still being loaded (suppresses the gate until we know). */
-  isSolanaWalletLoading?: boolean
-  /** Loads the Chef's Solana wallet so the missing-wallet gate can be evaluated. */
-  loadSolanaWallet?: () => void
   /** The Chef's saved Coinbase email, if any. Used to gate Buy Now for Coinbase rewards. */
   coinbaseEmail?: string
   /** Whether the Coinbase email is still being loaded (suppresses the gate until we know). */
@@ -162,17 +155,8 @@ interface Props extends WithStyles<typeof styles> {
 }
 
 class _RewardHeaderBar extends Component<Props> {
-  // RENDER token rewards are paid out on-chain, so they carry a `requires-solana-address` tag. Load the Chef's saved
-  // wallet (mirroring the order-summary flow) so Buy Now can be hard-blocked until an address is on file.
-  private maybeLoadSolanaWallet() {
-    const { reward, authenticated, loadSolanaWallet } = this.props
-    if (authenticated && rewardRequiresSolanaAddress(reward)) {
-      loadSolanaWallet?.()
-    }
-  }
-
-  // Coinbase rewards are sent to the Chef's Coinbase email, so load it the same way to gate Buy Now and show where the
-  // reward will go. The server only returns a Coinbase reward to Chefs Coinbase cash-out is available to.
+  // Coinbase rewards are sent to the Chef's Coinbase email, so load it to gate Buy Now and show where the reward will
+  // go. The server only returns a Coinbase reward to Chefs Coinbase cash-out is available to.
   private maybeLoadCoinbaseEmail() {
     const { reward, authenticated, loadCoinbaseEmail } = this.props
     if (authenticated && rewardRequiresCoinbaseEmail(reward)) {
@@ -181,13 +165,11 @@ class _RewardHeaderBar extends Component<Props> {
   }
 
   public override componentDidMount() {
-    this.maybeLoadSolanaWallet()
     this.maybeLoadCoinbaseEmail()
   }
 
   public override componentDidUpdate(prevProps: Props) {
     if (prevProps.reward?.id !== this.props.reward?.id) {
-      this.maybeLoadSolanaWallet()
       this.maybeLoadCoinbaseEmail()
     }
   }
@@ -220,8 +202,6 @@ class _RewardHeaderBar extends Component<Props> {
       authenticated,
       currentBalance,
       requiresMinecraftUsername,
-      solanaWalletAddress,
-      isSolanaWalletLoading,
       coinbaseEmail,
       isCoinbaseEmailLoading,
       isCoinbaseEmailLoadError,
@@ -241,18 +221,12 @@ class _RewardHeaderBar extends Component<Props> {
     const promoGame: boolean = reward ? reward?.price === 0 : false
     const hasBalance = reward ? reward?.price <= balance : false
 
-    // Hard-block Buy Now when redeeming a reward that needs a Solana wallet the Chef hasn't set yet: RENDER token
-    // rewards are paid out on-chain, so without an address on file there is nowhere to send them.
-    const missingRequiredWallet =
-      !!authenticated && rewardRequiresSolanaAddress(reward) && !isSolanaWalletLoading && !solanaWalletAddress
-
     // Hard-block Buy Now for a Coinbase reward until the Chef's Coinbase email is known: without it there is nowhere to
     // send the reward. A failed load also blocks, since we can't show where the reward would go.
     const requiresCoinbaseEmail = !!authenticated && rewardRequiresCoinbaseEmail(reward)
     const missingCoinbaseEmail = requiresCoinbaseEmail && !isCoinbaseEmailLoading && !coinbaseEmail
 
-    const disabled =
-      outOfStock || promoGame || (authenticated && !hasBalance) || missingRequiredWallet || missingCoinbaseEmail
+    const disabled = outOfStock || promoGame || (authenticated && !hasBalance) || missingCoinbaseEmail
 
     const getTargetRewardControl = () => {
       if (!reward) {
@@ -320,18 +294,6 @@ class _RewardHeaderBar extends Component<Props> {
               {requiresMinecraftUsername && authenticated && (
                 <div className={classnames(classes.priceText, classes.stockLabel, classes.insufficientBalanceLabel)}>
                   <SmartLink to="/account/summary">Add Minecraft Username</SmartLink>
-                </div>
-              )}
-              {missingRequiredWallet && (
-                <div
-                  className={classnames(
-                    classes.priceText,
-                    classes.stockLabel,
-                    classes.insufficientBalanceLabel,
-                    classes.walletWarningSpacing,
-                  )}
-                >
-                  <SmartLink to={solanaWalletAccountAnchor}>Add Solana Wallet Address</SmartLink>
                 </div>
               )}
               {missingCoinbaseEmail && (

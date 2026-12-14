@@ -257,7 +257,7 @@ export class ProfileStore {
     const externalAuthProviderLoginAction = urlSearchParams.get('external-login-action')
 
     // Drops the Google sign-in result from the query and the history state, but keeps the hash, so a deep link to a
-    // section (e.g. `#solana-wallet`) still scrolls there.
+    // section (e.g. `#coinbase-email`) still scrolls there.
     this.store.routing.replace(`/account/summary${window.location.hash}`)
 
     if (
