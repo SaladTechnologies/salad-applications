@@ -231,8 +231,10 @@ describe('RewardStore.redeemReward 400 Coinbase cash-out refusals', () => {
     expect(sendNotification).toHaveBeenCalledTimes(1)
     const notification = sendNotification.mock.calls[0]?.[0] as NotificationMessage
     expect(notification.category).toBe(NotificationMessageCategory.Error)
+    expect(notification.title).toBe('Coinbase cash-out unavailable')
     expect(notification.message).toBe(coinbaseRegionUnsupportedMessage)
-    expect(notification.title).not.toBe('Uh Oh. Something went wrong.')
+    // A refusal the chef can't fix by re-quoting: no navigation during the redeem itself.
+    expect(push).not.toHaveBeenCalled()
     notification.onClick?.()
     expect(push).toHaveBeenCalledWith('/account/summary#coinbase-email')
   })
@@ -256,14 +258,17 @@ describe('RewardStore.redeemReward 400 Coinbase cash-out refusals', () => {
     const post = vi
       .fn()
       .mockRejectedValue(makeAxiosError(400, { type: coinbaseCashoutsPausedProblemType, status: 400 }))
-    const { sendNotification, redeem } = setup(post)
+    const { push, sendNotification, redeem } = setup(post)
 
     await redeem(makeReward({ id: 'coinbase-1', name: 'RENDER on Coinbase' }))
 
     expect(sendNotification).toHaveBeenCalledTimes(1)
     const notification = sendNotification.mock.calls[0]?.[0] as NotificationMessage
     expect(notification.category).toBe(NotificationMessageCategory.Error)
+    expect(notification.title).toBe('Coinbase cash-outs paused')
     expect(notification.message).toBe(coinbaseCashoutsPausedMessage)
+    expect(notification.onClick).toBeUndefined()
+    expect(push).not.toHaveBeenCalled()
   })
 })
 
