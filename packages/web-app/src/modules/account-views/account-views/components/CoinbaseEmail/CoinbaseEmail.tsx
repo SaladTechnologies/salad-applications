@@ -98,6 +98,12 @@ const _CoinbaseEmail: FC<Props> = ({
           recovered, reversed or refunded by Salad.
         </Text>
       </div>
+      <div className={classes.description}>
+        <Text variant="baseS">
+          Make sure your Coinbase account is fully verified and in a country where Coinbase supports sending crypto.
+          Otherwise your cash-out will fail and be refunded to your Salad balance.
+        </Text>
+      </div>
 
       <div className={classes.content}>
         {isLoading ? (

@@ -20,6 +20,10 @@ import { rewardFromResource } from './utils'
 import type { Reward } from './models/Reward'
 import {
   RewardStore,
+  coinbaseCashoutsPausedMessage,
+  coinbaseCashoutsPausedProblemType,
+  coinbaseRegionUnsupportedMessage,
+  coinbaseRegionUnsupportedProblemType,
   renderExchangeRateDriftProblemType,
   renderExchangeRateRequiredProblemType,
   renderTokenAccountRequiredProblemType,
@@ -211,6 +215,55 @@ describe('RewardStore.redeemReward 400 redemptions:requires:* handling', () => {
     const notification = sendNotification.mock.calls[0]?.[0] as NotificationMessage
     expect(notification.title).toBe('Redemption Error')
     expect(push).not.toHaveBeenCalled()
+  })
+})
+
+describe('RewardStore.redeemReward 400 Coinbase cash-out refusals', () => {
+  it('explains a region refusal with the approved copy and links to the Coinbase email setting', async () => {
+    const post = vi
+      .fn()
+      .mockRejectedValue(makeAxiosError(400, { type: coinbaseRegionUnsupportedProblemType, status: 400 }))
+    const { push, sendNotification, addRewardToRedemptionsList, redeem } = setup(post)
+
+    await redeem(makeReward({ id: 'coinbase-1', name: 'RENDER on Coinbase' }))
+
+    expect(addRewardToRedemptionsList).not.toHaveBeenCalled()
+    expect(sendNotification).toHaveBeenCalledTimes(1)
+    const notification = sendNotification.mock.calls[0]?.[0] as NotificationMessage
+    expect(notification.category).toBe(NotificationMessageCategory.Error)
+    expect(notification.message).toBe(coinbaseRegionUnsupportedMessage)
+    expect(notification.title).not.toBe('Uh Oh. Something went wrong.')
+    notification.onClick?.()
+    expect(push).toHaveBeenCalledWith('/account/summary#coinbase-email')
+  })
+
+  it('prefers the API title and detail for a region refusal when present', async () => {
+    const post = vi
+      .fn()
+      .mockRejectedValue(
+        makeAxiosError(400, { type: coinbaseRegionUnsupportedProblemType, status: 400, title: 'T', detail: 'D' }),
+      )
+    const { sendNotification, redeem } = setup(post)
+
+    await redeem(makeReward({ id: 'coinbase-1', name: 'RENDER on Coinbase' }))
+
+    const notification = sendNotification.mock.calls[0]?.[0] as NotificationMessage
+    expect(notification.title).toBe('T')
+    expect(notification.message).toBe('D')
+  })
+
+  it('explains paused Coinbase cash-outs with the approved copy', async () => {
+    const post = vi
+      .fn()
+      .mockRejectedValue(makeAxiosError(400, { type: coinbaseCashoutsPausedProblemType, status: 400 }))
+    const { sendNotification, redeem } = setup(post)
+
+    await redeem(makeReward({ id: 'coinbase-1', name: 'RENDER on Coinbase' }))
+
+    expect(sendNotification).toHaveBeenCalledTimes(1)
+    const notification = sendNotification.mock.calls[0]?.[0] as NotificationMessage
+    expect(notification.category).toBe(NotificationMessageCategory.Error)
+    expect(notification.message).toBe(coinbaseCashoutsPausedMessage)
   })
 })
 

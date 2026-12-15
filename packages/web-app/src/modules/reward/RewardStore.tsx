@@ -7,6 +7,7 @@ import type { RootStore } from '../../Store'
 import { SaladError } from '../../data/salad-error.ts'
 import { isProblemDetail } from '../../utils'
 import { ChallengeSudoModeTrigger } from '../auth'
+import { coinbaseEmailAccountAnchor } from '../coinbase/constants'
 import type { NotificationMessage } from '../notifications/models'
 import { NotificationMessageCategory } from '../notifications/models'
 import type { ProfileStore } from '../profile'
@@ -49,6 +50,22 @@ export const renderTokenAccountRequiredProblemType = 'redemptions:requires:rende
  */
 export const renderExchangeRateDriftProblemType = 'redemptions:invalid:exchangeRateDrift'
 export const renderExchangeRateRequiredProblemType = 'redemptions:invalid:exchangeRateRequired'
+
+/**
+ * Problem `type` codes returned on a `400` when a Coinbase cash-out is refused before anything is charged.
+ *
+ * - `coinbaseRegionUnsupported` means Coinbase already refused a send to this Coinbase email because it doesn't support
+ *   sending crypto to the account's country.
+ * - `coinbaseCashoutsPaused` means Coinbase cash-outs are paused on the account after several failed attempts.
+ *
+ * We surface the API's `title`/`detail` when present and fall back to the copy below otherwise.
+ */
+export const coinbaseRegionUnsupportedProblemType = 'redemptions:coinbaseRegionUnsupported'
+export const coinbaseCashoutsPausedProblemType = 'redemptions:coinbaseCashoutsPaused'
+export const coinbaseRegionUnsupportedMessage =
+  "Coinbase doesn't support crypto sends to your country, so this reward isn't available for your Coinbase account. Choose a different reward or update your Coinbase email."
+export const coinbaseCashoutsPausedMessage =
+  'Coinbase cash-outs are paused on your account after several failed attempts. Try again in a few days or contact support.'
 
 /** The reward cache, the target reward, and the redemption's progress, which pages read with `useExternalState`. */
 export interface RewardState {
@@ -475,6 +492,27 @@ export class RewardStore {
                     type: 'error',
                   }
                   this.store.routing.push(`/rewards/${reward.id}`)
+                } else if (data.type === coinbaseRegionUnsupportedProblemType) {
+                  const title = typeof data.title === 'string' && data.title ? data.title : undefined
+                  const detail = typeof data.detail === 'string' && data.detail ? data.detail : undefined
+                  notification = {
+                    category: NotificationMessageCategory.Error,
+                    title: title ?? 'Coinbase cash-out unavailable',
+                    message: detail ?? coinbaseRegionUnsupportedMessage,
+                    autoClose: false,
+                    onClick: () => this.store.routing.push(coinbaseEmailAccountAnchor),
+                    type: 'error',
+                  }
+                } else if (data.type === coinbaseCashoutsPausedProblemType) {
+                  const title = typeof data.title === 'string' && data.title ? data.title : undefined
+                  const detail = typeof data.detail === 'string' && data.detail ? data.detail : undefined
+                  notification = {
+                    category: NotificationMessageCategory.Error,
+                    title: title ?? 'Coinbase cash-outs paused',
+                    message: detail ?? coinbaseCashoutsPausedMessage,
+                    autoClose: false,
+                    type: 'error',
+                  }
                 } else if (data.type === 'redemptions:requires:minecraftUsername') {
                   notification = {
                     category: NotificationMessageCategory.FurtherActionRequired,
