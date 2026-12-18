@@ -3,8 +3,10 @@ import Axios from 'axios'
 import { v4 as uuidv4 } from 'uuid'
 import type { ExternalState } from '../../app/external-state.ts'
 import { createExternalState } from '../../app/external-state.ts'
+import { config } from '../../config'
 import type { RootStore } from '../../Store'
 import { SaladError } from '../../data/salad-error.ts'
+import { trackStoreSearchConversion } from '../../search/store-search-events.ts'
 import { isProblemDetail } from '../../utils'
 import { ChallengeSudoModeTrigger } from '../auth'
 import { coinbaseEmailAccountAnchor } from '../coinbase/constants'
@@ -402,6 +404,16 @@ export class RewardStore {
 
         this.store.vault.addRewardToRedemptionsList(reward)
       }
+
+      // Analytics only, and it never throws: counts the redemption for the store search that found the reward.
+      trackStoreSearchConversion(
+        () =>
+          config.searchProvider === 'algolia'
+            ? { applicationId: config.algoliaApplicationId, searchKey: config.algoliaSearchKey }
+            : undefined,
+        reward.id,
+        this.store.profile.currentProfile?.id,
+      )
 
       //Completes the transaction and closes SaladPay
       response?.complete('success')

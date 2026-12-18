@@ -18,9 +18,9 @@ import { NavigationBarContainer } from './modules/home-views'
 import type { SearchHistory } from './routing/search-history.ts'
 import type { SaladTheme } from './SaladTheme'
 import type { RootStore } from './Store'
-import { useStore } from './Store'
+import { getStore, useStore } from './Store'
 import { createAlgoliaConnector } from './search/algolia-connector.ts'
-import { anonymousUserToken } from './search/user-token.ts'
+import { storeClickStorage, storeSearchUserToken } from './search/store-search-events.ts'
 
 /**
  * React-toastify's Bounce, except that a toast shown while the window has no focus stays paused until the window gets
@@ -102,7 +102,10 @@ const searchConnector = () => {
       indexName: config.algoliaIndexName,
       // The sort replicas kitchen/search-infra creates, one for each sort in RewardFilterList but relevance.
       sorts: ['name_asc', 'price_asc', 'price_desc'],
-      userToken: anonymousUserToken(globalThis.localStorage, () => crypto.randomUUID()),
+      userToken: storeSearchUserToken(),
+      // Read at each click, as Mixpanel's identify follows sign-in and sign-out.
+      authenticatedUserToken: () => getStore().profile.currentProfile?.id,
+      clickStorage: storeClickStorage(),
     })
   }
   return new AppSearchAPIConnector({

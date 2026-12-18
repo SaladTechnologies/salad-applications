@@ -1,8 +1,11 @@
 import type { APIConnector, QueryConfig } from '@elastic/search-ui'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import type { AlgoliaSearchOptions } from './algolia-connector.ts'
 import { createAlgoliaConnector } from './algolia-connector.ts'
 import type { SentRequest } from './recording-fetch.ts'
 import { recordingFetch } from './recording-fetch.ts'
+import type { ClickStorage } from './search-events.ts'
+import { takeSearchClick } from './search-events.ts'
 
 /** The store's query configuration (App.tsx): 100 per page, tags and platform values, and the 5 price ranges. */
 const storeQuery: QueryConfig = {
@@ -23,12 +26,24 @@ const storeQuery: QueryConfig = {
   },
 }
 
+/** A storage that keeps its values in a map, as `sessionStorage` does. */
+const memoryStorage = (): ClickStorage => {
+  const values = new Map<string, string>()
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => {
+      values.set(key, value)
+    },
+  }
+}
+
 const emptyResponse = { hits: [], nbHits: 0, nbPages: 0, page: 0, hitsPerPage: 100 }
 
 /** A connector whose requests are recorded in `sent` and each answered with the response. */
 const connectorAnswering = (
   response: unknown,
   status = 200,
+  options: Partial<AlgoliaSearchOptions> = {},
 ): { connector: APIConnector; sent: SentRequest[]; beacons: SentRequest[] } => {
   const sent: SentRequest[] = []
   const beacons: SentRequest[] = []
@@ -43,6 +58,7 @@ const connectorAnswering = (
       beacons.push({ url, body: JSON.parse(body) })
       return true
     },
+    ...options,
   })
   return { connector, sent, beacons }
 }
@@ -235,6 +251,44 @@ describe('the Algolia connector', () => {
         },
       },
     ])
+  })
+
+  it('sends the signed-in user with a click, and keeps the click for a redemption of its reward', async () => {
+    expect.hasAssertions()
+    const clickStorage = memoryStorage()
+    const { connector, beacons } = connectorAnswering(
+      { hits: [{ objectID: 'r1' }], nbHits: 1, nbPages: 1, page: 0, hitsPerPage: 100, queryID: 'q1' },
+      200,
+      { authenticatedUserToken: () => 'user-1', clickStorage, now: () => 1000 },
+    )
+    await connector.onSearch({}, storeQuery)
+
+    connector.onResultClick({ query: '', documentId: 'r1', requestId: 'q1', tags: [] })
+
+    expect(beacons[0]?.body).toMatchObject({ events: [{ userToken: 'anonymous-1', authenticatedUserToken: 'user-1' }] })
+    expect(takeSearchClick(clickStorage, 'r1', 2000)).toStrictEqual({ objectID: 'r1', queryID: 'q1', index: 'rewards' })
+  })
+
+  it('counts the hour for a conversion from the search, not the click', async () => {
+    expect.hasAssertions()
+    const clickStorage = memoryStorage()
+    const { connector } = connectorAnswering(
+      { hits: [{ objectID: 'r1' }], nbHits: 1, nbPages: 1, page: 0, hitsPerPage: 100, queryID: 'q1' },
+      200,
+      // The search is at 0 and the click 50 minutes later.
+      {
+        clickStorage,
+        now: vi
+          .fn<() => number>()
+          .mockReturnValueOnce(0)
+          .mockReturnValue(50 * 60 * 1000),
+      },
+    )
+    await connector.onSearch({}, storeQuery)
+
+    connector.onResultClick({ query: '', documentId: 'r1', requestId: 'q1', tags: [] })
+
+    expect(takeSearchClick(clickStorage, 'r1', 61 * 60 * 1000)).toBeUndefined()
   })
 
   it('sends no click event for a result of a search it does not know', () => {
