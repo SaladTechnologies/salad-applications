@@ -10,6 +10,7 @@ vi.mock('axios', () => ({
 }))
 vi.mock('../auth', () => ({ ChallengeSudoModeTrigger: { RewardRedeem: 'RewardRedeem' } }))
 vi.mock('./utils', () => ({ rewardFromResource: vi.fn() }))
+vi.mock('../../search/store-search-events.ts', () => ({ trackStoreSearchConversion: vi.fn() }))
 
 import type { AxiosInstance } from 'axios'
 import type { RootStore } from '../../Store'
@@ -17,6 +18,7 @@ import type { NotificationMessage } from '../notifications/models'
 import { NotificationMessageCategory } from '../notifications/models'
 import type { ProfileStore } from '../profile'
 import { rewardFromResource } from './utils'
+import { trackStoreSearchConversion } from '../../search/store-search-events.ts'
 import type { Reward } from './models/Reward'
 import {
   RewardStore,
@@ -438,6 +440,29 @@ describe('RewardStore.redeemReward SaladPay order', () => {
     expect(redemptionIdOf(store)).toBeUndefined()
     expect(rootStore.balance.refreshBalance).toHaveBeenCalledTimes(1)
     expect(rootStore.balance.refreshBalanceHistory).toHaveBeenCalledTimes(1)
+  })
+
+  it('counts a successful redemption as a store search conversion of the redeemed reward', async () => {
+    vi.mocked(trackStoreSearchConversion).mockClear()
+    const post = vi.fn().mockResolvedValue({
+      data: { id: 'redemption-1', status: 'complete', timestamp: '2026-11-20T00:00:00.000Z' },
+    })
+    const { redeem } = setup(post)
+
+    await redeem(makeReward())
+
+    expect(trackStoreSearchConversion).toHaveBeenCalledExactlyOnceWith(expect.any(Function), 'reward-1', undefined)
+  })
+
+  it('counts no conversion for a refused or failed redemption', async () => {
+    vi.mocked(trackStoreSearchConversion).mockClear()
+    const refused = setup(vi.fn().mockResolvedValue({ data: { status: 'failed' } }))
+    const failed = setup(vi.fn().mockRejectedValue(makeAxiosError(500)))
+
+    await refused.redeem(makeReward())
+    await failed.redeem(makeReward())
+
+    expect(trackStoreSearchConversion).not.toHaveBeenCalled()
   })
 
   it('on abort posts nothing, refreshes the balance, ends the redemption, and keeps its id for a retry', async () => {

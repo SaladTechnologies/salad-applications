@@ -11,6 +11,8 @@ import type {
   ResponseState,
 } from '@elastic/search-ui'
 import { helpers } from '@elastic/search-ui'
+import type { ClickStorage } from './search-events.ts'
+import { insightsEventsUrl, rememberSearchClick, userFields } from './search-events.ts'
 
 /** Where and how the store searches on Algolia. */
 export interface AlgoliaSearchOptions {
@@ -24,6 +26,12 @@ export interface AlgoliaSearchOptions {
   readonly sorts: readonly string[]
   /** Identifies this browser, anonymously, in the click events Algolia's analytics count. */
   readonly userToken: string
+  /** Returns the signed-in user's ID, sent with each event to tie the user's events together, or nothing. */
+  readonly authenticatedUserToken?: () => string | undefined
+  /** Keeps the clicked results, so a redemption of one within the hour counts as its search's conversion. */
+  readonly clickStorage?: ClickStorage | undefined
+  /** Returns the time now: `Date.now` unless a test passes its own. */
+  readonly now?: () => number
   /** Sends a request: the browser's `fetch` unless a test passes its own. */
   readonly fetch?: typeof fetch
   /** Sends a click event: the browser's `navigator.sendBeacon` unless a test passes its own. */
@@ -52,6 +60,8 @@ interface ClickableSearch {
   readonly index: string
   readonly objectIDs: readonly string[]
   readonly offset: number
+  /** When the search was made: Algolia only accepts its events for an hour after. */
+  readonly searchedAt: number
 }
 
 /** A facet as search-ui reads it. */
@@ -285,12 +295,20 @@ interface Click {
   readonly requestId?: unknown
 }
 
-/** Returns the Algolia click event for the click, or nothing when the click's search is not one the connector made. */
-const clickEvent = (
+/** A click on a result of a search the connector made: the reward, its search, and its position in the results. */
+interface KnownClick {
+  readonly objectID: string
+  readonly queryID: string
+  readonly index: string
+  readonly position: number
+  readonly searchedAt: number
+}
+
+/** Returns the clicked result, or nothing when the click's search is not one the connector made. */
+const knownClick = (
   searches: ReadonlyMap<string, ClickableSearch>,
-  userToken: string,
   { documentId, requestId }: Click,
-): object | undefined => {
+): KnownClick | undefined => {
   if (typeof requestId !== 'string' || typeof documentId !== 'string') {
     return undefined
   }
@@ -300,15 +318,24 @@ const clickEvent = (
     return undefined
   }
   return {
-    eventType: 'click',
-    eventName: 'Reward Clicked',
-    index: search.index,
-    userToken,
+    objectID: documentId,
     queryID: requestId,
-    objectIDs: [documentId],
-    positions: [search.offset + position + 1],
+    index: search.index,
+    position: search.offset + position + 1,
+    searchedAt: search.searchedAt,
   }
 }
+
+/** Returns the Algolia click event for the clicked result. */
+const clickEvent = (click: KnownClick, options: AlgoliaSearchOptions): object => ({
+  eventType: 'click',
+  eventName: 'Reward Clicked',
+  index: click.index,
+  ...userFields({ userToken: options.userToken, authenticatedUserToken: options.authenticatedUserToken?.() }),
+  queryID: click.queryID,
+  objectIDs: [click.objectID],
+  positions: [click.position],
+})
 
 /** What a connector's searches and clicks share. */
 interface Connection {
@@ -360,7 +387,12 @@ const search = async (
   const result = toSearchResponse(body)
   if (result.queryID !== undefined) {
     const objectIDs = result.hits.map((hit) => hit['objectID']).filter((id) => typeof id === 'string')
-    remember(searches, result.queryID, { index, objectIDs, offset: result.page * result.hitsPerPage })
+    remember(searches, result.queryID, {
+      index,
+      objectIDs,
+      offset: result.page * result.hitsPerPage,
+      searchedAt: (options.now ?? Date.now)(),
+    })
   }
   return toResponseState(query, facetConfig, result)
 }
@@ -368,19 +400,20 @@ const search = async (
 /**
  * Sends a click event, for Algolia's click analytics, as a beacon: a click opens the reward, and a beacon is still sent
  * after the page moves on. A beacon has no headers, so the credentials go in the URL, as Algolia's own insights library
- * sends them. A failed event never stops the click.
+ * sends them. It also remembers the click, so redeeming the reward counts as the search's conversion. A failed event
+ * never stops the click.
  */
 const trackClick = ({ options, beacon, searches }: Connection, click: Click): void => {
-  const event = clickEvent(searches, options.userToken, click)
-  if (event === undefined) {
+  const clicked = knownClick(searches, click)
+  if (clicked === undefined) {
     return
   }
-  const credentials = new URLSearchParams({
-    'X-Algolia-Application-Id': options.applicationId,
-    'X-Algolia-API-Key': options.searchKey,
-  })
   try {
-    beacon(`https://insights.algolia.io/1/events?${credentials.toString()}`, JSON.stringify({ events: [event] }))
+    rememberSearchClick(options.clickStorage, clicked, clicked.searchedAt)
+    beacon(
+      insightsEventsUrl(options.applicationId, options.searchKey),
+      JSON.stringify({ events: [clickEvent(clicked, options)] }),
+    )
   } catch {
     // Analytics only: the user is already on their way to the reward.
   }
